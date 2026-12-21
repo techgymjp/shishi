@@ -1,7 +1,7 @@
 // 鹿威しカコーン（Japan Garden KAKOON!） ゲーム全体の状態管理
 import { Sound } from './audio.js';
 import { Ads, plugin } from './admob.js';
-import { t, setLang, detectLang, applyDom, getLang } from './i18n.js';
+import { t, setLang, detectLang, applyDom, getLang, LANGS, fmt } from './i18n.js';
 import { Scene3D } from './scene3d.js';
 import { ShishiOdoshi } from './shishi.js';
 import {
@@ -35,7 +35,7 @@ const el = {
   btnRetry: $('btn-retry'), btnHome: $('btn-home'),
   optSound: $('opt-sound'), optVibe: $('opt-vibe'), records: $('records'), titles: $('titles'),
   btnSettingsClose: $('btn-settings-close'), btnReset: $('btn-reset'),
-  optGimmick: $('opt-gimmick'), banner: $('banner'), optBgm: $('opt-bgm'), optLang: $('opt-lang'),
+  optGimmick: $('opt-gimmick'), banner: $('banner'), optBgm: $('opt-bgm'), optLang: $('opt-lang'), titleLang: $('title-lang'),
   btnHowto: $('btn-howto'), howto: $('howto-screen'), btnHowtoPlay: $('btn-howto-play'), btnHowtoBack: $('btn-howto-back'),
   pause: $('pause-screen'), btnPause: $('btn-pause'), btnResume: $('btn-resume'), btnPauseHome: $('btn-pause-home'),
   cont: $('continue-screen'), contNote: $('continue-note'), btnCont: $('btn-continue'), btnContSkip: $('btn-continue-skip'),
@@ -54,6 +54,20 @@ let stats = store.get('kakoon.stats', emptyStats());
 const settings = store.get('kakoon.settings', { sound: true, bgm: true, vibe: true, gimmick: 'auto', lang: 'auto' });
 setLang(detectLang(settings.lang));
 applyDom();
+/** タイトル画面の大きな名前が 2 行・画面幅に収まるよう、長い言語では文字を小さくする */
+function fitTitle() {
+  const h = document.querySelector('#title-screen h1');
+  if (!h) return;
+  h.style.fontSize = '';
+  let size = parseFloat(getComputedStyle(h).fontSize);
+  const lines = (h.innerHTML.match(/<br>/g) || []).length + 1;
+  while (size > 26 && (h.scrollWidth > h.clientWidth + 1 || h.offsetHeight > lines * size * 1.25 + 2)) {
+    size -= 2;
+    h.style.fontSize = `${size}px`;
+  }
+}
+fitTitle();
+window.addEventListener('resize', fitTitle);
 
 // ---------- 主要オブジェクト ----------
 const sound = new Sound();
@@ -264,7 +278,7 @@ function flashMultiplier(text) {
 }
 
 function updateHud(bump = false) {
-  el.score.textContent = game.score.toLocaleString();
+  el.score.textContent = fmt(game.score);
   el.combo.textContent = game.combo;
   el.comboWrap.classList.toggle('zero', game.combo === 0);
   if (bump && game.combo > 0) {
@@ -272,13 +286,13 @@ function updateHud(bump = false) {
   }
   const left = Math.max(MAX_MISSES - game.misses, 0);
   el.lives.textContent = '●'.repeat(left) + '○'.repeat(MAX_MISSES - left);
-  el.hudBest.textContent = Math.max(stats.best, game.score).toLocaleString();
+  el.hudBest.textContent = fmt(Math.max(stats.best, game.score));
   const lv = levelFor(game.successes);
   el.level.textContent = `Lv.${lv} ${t(tierFor(lv))} ${gimmickIcons()}`;
 }
 
 function updateTitleScreen() {
-  el.best.textContent = stats.best.toLocaleString();
+  el.best.textContent = fmt(stats.best);
   const ti = currentTitle(stats);
   el.titleName.textContent = ti ? t('称号：{0}', t(ti.name)) : '';
   el.btnSound.textContent = settings.sound ? '🔊' : '🔇';
@@ -291,6 +305,7 @@ function showScreen(name) {
   el.pause.classList.toggle('active', name === 'pause');
   el.cont.classList.toggle('active', name === 'continue');
   el.result.classList.toggle('active', name === 'result');
+  if (name === 'title') fitTitle();
   const playing = name === null;
   el.hud.hidden = !playing && !['result', 'pause', 'continue'].includes(name);
   el.bottom.hidden = !playing;
@@ -494,14 +509,14 @@ function showResult() {
   store.set('kakoon.stats', stats);
 
   const newTitles = unlockedTitles(stats).filter((t) => !before.has(t.id));
-  el.finalScore.textContent = game.score.toLocaleString();
+  el.finalScore.textContent = fmt(game.score);
   el.newBest.hidden = !(game.score > prevBest);
-  el.rBest.textContent = stats.best.toLocaleString();
+  el.rBest.textContent = fmt(stats.best);
   el.rPerfect.textContent = game.perfects;
   el.rGreat.textContent = game.greats;
   el.rCombo.textContent = game.maxCombo;
   el.rTitle.hidden = newTitles.length === 0;
-  el.rTitle.textContent = newTitles.length ? t('称号獲得：{0}', newTitles.map((x) => t(x.name)).join(getLang() === 'en' ? ', ' : '・')) : '';
+  el.rTitle.textContent = newTitles.length ? t('称号獲得：{0}', newTitles.map((x) => t(x.name)).join(getLang() === 'ja' ? '・' : getLang() === 'zh-TW' ? '、' : ', ')) : '';
   el.rContinue.hidden = game.continues === 0;
   el.rContinue.textContent = game.continues ? t('コンティニュー {0} 回', game.continues) : '';
   game.mode = 'result';
@@ -536,7 +551,7 @@ const SHARE_URL = 'https://techgym.jp/column/claude-code-game-shishi/';
 
 function shareText() {
   return t('鹿威しカコーンで{0}点！ PERFECT {1}回・最大コンボ {2} #鹿威しカコーン',
-    game.score.toLocaleString(), game.perfects, game.maxCombo)
+    fmt(game.score), game.perfects, game.maxCombo)
     + (game.continues ? t('（コンティニュー {0} 回）', game.continues) : '');
 }
 
@@ -594,7 +609,7 @@ function openSettings() {
     [t('最大コンボ'), stats.maxCombo],
     [t('最高連続PERFECT'), stats.bestPerfectStreak],
   ];
-  el.records.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v.toLocaleString()}</dd>`).join('');
+  el.records.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${fmt(v)}</dd>`).join('');
   const got = new Set(unlockedTitles(stats).map((t) => t.id));
   el.titles.innerHTML = TITLES.map((ti) =>
     `<li class="${got.has(ti.id) ? 'got' : ''}"><span>${got.has(ti.id) ? '★' : '☆'} ${t(ti.name)}</span><span>${t(ti.desc)}</span></li>`).join('');
@@ -647,16 +662,28 @@ el.optBgm.addEventListener('change', () => {
   sound.unlock();
   sound.setBgm(settings.bgm);
 });
-el.optLang.addEventListener('change', () => {
-  settings.lang = el.optLang.value;
+// 言語の選択肢（設定画面とタイトル画面）。表示名はその言語自身の書き方
+function fillLangOptions() {
+  const opts = [['auto', t('自動')], ...LANGS];
+  for (const sel of [el.optLang, el.titleLang]) {
+    sel.innerHTML = opts.map(([v, name]) => `<option value="${v}">${name}</option>`).join('');
+  }
+  el.optLang.value = settings.lang || 'auto';
+  el.titleLang.value = settings.lang === 'auto' || !settings.lang ? getLang() : settings.lang;
+}
+function changeLang(value) {
+  settings.lang = value;
   store.set('kakoon.settings', settings);
   setLang(detectLang(settings.lang));
   applyDom();
+  fitTitle();
+  fillLangOptions();
   updatePrivacyLink();
   updateTitleScreen();
   updateHud();
-  openSettings();
-});
+}
+el.optLang.addEventListener('change', () => { changeLang(el.optLang.value); openSettings(); });
+el.titleLang.addEventListener('change', () => changeLang(el.titleLang.value));
 el.optGimmick.addEventListener('change', () => {
   settings.gimmick = el.optGimmick.value;
   store.set('kakoon.settings', settings);
@@ -701,8 +728,9 @@ if (plugin('App')) {
 // タイトル画面の下：バージョン（アプリ版）・プライバシーポリシー・広告の設定（EU など）
 if (window.APP_VERSION && window.APP_VERSION !== 'dev') el.buildInfo.textContent = window.APP_VERSION;
 else el.buildInfo.hidden = true;
-const updatePrivacyLink = () => { el.privacyLink.href = PRIVACY_URL[getLang()] || PRIVACY_URL.ja; };
+const updatePrivacyLink = () => { el.privacyLink.href = PRIVACY_URL[getLang()] || PRIVACY_URL.en; };
 updatePrivacyLink();
+fillLangOptions();
 Ads.initDone.then(() => { if (Ads.privacyOptionsRequired) el.adPrivacy.hidden = false; });
 el.adPrivacyLink.addEventListener('click', (e) => { e.preventDefault(); Ads.showPrivacyOptions(); });
 
@@ -724,4 +752,4 @@ renderer.load((p) => { el.progress.style.width = `${Math.round(p * 100)}%`; })
   });
 
 // 自動テスト用（URLに ?debug を付けたときのみ）
-if (new URLSearchParams(location.search).has('debug')) window.__kakoon = { game, shishi, units, renderer, stats: () => stats, applyGimmicks, settings };
+if (new URLSearchParams(location.search).has('debug')) window.__kakoon = { game, shishi, units, renderer, stats: () => stats, applyGimmicks, settings, onTap, startGame, showResult, updateHud };

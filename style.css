@@ -239,10 +239,10 @@ h3 { margin: 8px 0 0; font-size: 15px; color: var(--muted); letter-spacing: .2em
   font: 700 13px system-ui, sans-serif; text-decoration: none; cursor: pointer;
 }
 
-/* 英語表示の調整 */
-:lang(en) h1 { font-size: 46px; letter-spacing: .03em; line-height: 1.12; }
-:lang(en) .tagline { letter-spacing: .05em; font-size: 13px; }
-:lang(en) .loading-title { font-size: 28px; letter-spacing: .04em; }
+/* 日本語以外の表示の調整（長い名前は fitTitle() でさらに小さくする） */
+html:not(:lang(ja)) h1 { font-size: 46px; letter-spacing: .03em; line-height: 1.12; }
+html:not(:lang(ja)) .tagline { letter-spacing: .05em; font-size: 13px; }
+html:not(:lang(ja)) .loading-title { font-size: 28px; letter-spacing: .04em; }
 
 /* 一時停止ボタン */
 .pause-btn { position: absolute; left: 14px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 5; font-size: 16px; font-weight: 800; }
@@ -269,3 +269,10 @@ h3 { margin: 8px 0 0; font-size: 15px; color: var(--muted); letter-spacing: .2em
 /* Web 版だけ：Android アプリ版（Google Play）へのリンク */
 .store-link { font: 600 12px system-ui, sans-serif; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; padding: 4px 8px; }
 .store-link:hover { color: var(--text); }
+
+/* タイトル画面の言語切り替え（地球儀のボタンに透明な選択欄を重ねる） */
+.lang-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; }
+.lang-btn select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+
+/* タイ語・アラビア語は字間を空けると文字のつながりや並びが崩れるので、字間を空けない */
+html:lang(th) *, html:lang(ar) * { letter-spacing: 0 !important; }
