@@ -547,12 +547,15 @@ function showTitleGarden() {
 }
 
 // ---------- シェア ----------
-const SHARE_URL = 'https://techgym.jp/column/claude-code-game-shishi/';
+// 共有する URL は Web 版（GitHub Pages）。共有文の最後には全言語で #techgym を付ける
+const SHARE_URL = 'https://techgymjp.github.io/shishi/';
+const SHARE_TAG = '#techgym';
 
 function shareText() {
-  return t('鹿威しカコーンで{0}点！ PERFECT {1}回・最大コンボ {2} #鹿威しカコーン',
+  const text = t('鹿威しカコーンで{0}点！ PERFECT {1}回・最大コンボ {2} #鹿威しカコーン',
     fmt(game.score), game.perfects, game.maxCombo)
     + (game.continues ? t('（コンティニュー {0} 回）', game.continues) : '');
+  return text.includes(SHARE_TAG) ? text : `${text} ${SHARE_TAG}`;
 }
 
 async function onShare() {
